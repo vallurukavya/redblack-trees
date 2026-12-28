@@ -1,0 +1,175 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int data;
+    char color;
+    struct Node *left, *right, *parent;
+} Node;
+
+Node *root = NULL;
+
+Node* createNode(int data) {
+    Node *newNode = (Node*)malloc(sizeof(Node));
+    newNode->data = data;
+    newNode->color = 'R';
+    newNode->left = newNode->right = newNode->parent = NULL;
+    return newNode;
+}
+
+void rotateLeft(Node *x) {
+    Node *y = x->right;
+    x->right = y->left;
+
+    if (y->left != NULL)
+        y->left->parent = x;
+
+    y->parent = x->parent;
+
+    if (x->parent == NULL)
+        root = y;
+    else if (x == x->parent->left)
+        x->parent->left = y;
+    else
+        x->parent->right = y;
+
+    y->left = x;
+    x->parent = y;
+}
+
+void rotateRight(Node *y) {
+    Node *x = y->left;
+    y->left = x->right;
+
+    if (x->right != NULL)
+        x->right->parent = y;
+
+    x->parent = y->parent;
+
+    if (y->parent == NULL)
+        root = x;
+    else if (y == y->parent->right)
+        y->parent->right = x;
+    else
+        y->parent->left = x;
+
+    x->right = y;
+    y->parent = x;
+}
+
+void fixInsert(Node *z) {
+    while (z != root && z->parent->color == 'R') {
+        Node *parent = z->parent;
+        Node *grand = parent->parent;
+
+        if (parent == grand->left) {
+            Node *uncle = grand->right;
+
+            if (uncle != NULL && uncle->color == 'R') {
+                parent->color = 'B';
+                uncle->color = 'B';
+                grand->color = 'R';
+                z = grand;
+            } else {
+                if (z == parent->right) {
+                    z = parent;
+                    rotateLeft(z);
+                }
+
+                z->parent->color = 'B';
+                z->parent->parent->color = 'R';
+                rotateRight(z->parent->parent);
+            }
+        } else {
+            Node *uncle = grand->left;
+
+            if (uncle != NULL && uncle->color == 'R') {
+                parent->color = 'B';
+                uncle->color = 'B';
+                grand->color = 'R';
+                z = grand;
+            } else {
+                if (z == parent->left) {
+                    z = parent;
+                    rotateRight(z);
+                }
+
+                z->parent->color = 'B';
+                z->parent->parent->color = 'R';
+                rotateLeft(z->parent->parent);
+            }
+        }
+    }
+
+    root->color = 'B';
+}
+
+void insert(int data) {
+    Node *z = createNode(data);
+    Node *y = NULL;
+    Node *x = root;
+
+    while (x != NULL) {
+        y = x;
+        if (z->data < x->data)
+            x = x->left;
+        else if (z->data > x->data)
+            x = x->right;
+        else {
+            free(z);
+            return;
+        }
+    }
+
+    z->parent = y;
+
+    if (y == NULL)
+        root = z;
+    else if (z->data < y->data)
+        y->left = z;
+    else
+        y->right = z;
+
+    fixInsert(z);
+}
+
+void inorder(Node *node) {
+    if (node != NULL) {
+        inorder(node->left);
+        printf("%d(%c) ", node->data, node->color);
+        inorder(node->right);
+    }
+}
+
+void main() {
+    int choice, data;
+
+    while (1) {
+        printf("\n\n1. Insert");
+        printf("\n2. Display Inorder");
+        printf("\n3. Exit");
+        printf("\nEnter choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1:
+                printf("Enter value: ");
+                scanf("%d", &data);
+                insert(data);
+                break;
+
+            case 2:
+                printf("Red-Black Tree: ");
+                inorder(root);
+                printf("\n");
+                break;
+
+            case 3:
+                exit(0);
+
+            default:
+                printf("Invalid choice!");
+        }
+    }
+}
